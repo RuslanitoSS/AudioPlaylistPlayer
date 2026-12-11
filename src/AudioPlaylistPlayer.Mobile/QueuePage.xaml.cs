@@ -2,8 +2,11 @@ namespace AudioPlaylistPlayer.Mobile;
 
 public partial class QueuePage : ContentPage
 {
-    public QueuePage()
+    // ИСПРАВЛЕНИЕ: страница создаётся через DI (ActivatorUtilities в AppViewModel),
+    // но BindingContext не выставлялся — все привязки на странице были пусты.
+    public QueuePage(ViewModels.AppViewModel vm)
     {
         InitializeComponent();
+        BindingContext = vm;
     }
 }

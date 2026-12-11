@@ -5,7 +5,7 @@
              x:Class="AudioPlaylistPlayer.Mobile.AllTracksPage"
              Title="Все треки">
 
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*,Auto">
         <!-- Кнопка добавления треков -->
         <Button Text="➕ Добавить файлы" 
                 Command="{Binding AddTracksCommand}" 
@@ -23,5 +23,8 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+
+        <!-- Нижняя панель «Сейчас играет» -->
+        <controls:NowPlayingBar Grid.Row="2" BindingContext="{Binding .}" />
     </Grid>
 </ContentPage>

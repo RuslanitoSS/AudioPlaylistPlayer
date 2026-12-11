@@ -4,11 +4,23 @@
              x:Class="AudioPlaylistPlayer.Mobile.QueuePage"
              Title="Очередь">
 
-    <VerticalStackLayout Padding="20">
-        <Label Text="Сейчас играет" FontSize="24" FontAttributes="Bold" Margin="0,0,0,20"/>
-        
-        <!-- Заглушка -->
-        <Label Text="Здесь будет трек и очередь" TextColor="Gray" HorizontalOptions="Center" VerticalOptions="CenterAndExpand"/>
+    <VerticalStackLayout Padding="20" Spacing="16" VerticalOptions="Center">
+        <Label Text="Сейчас играет" FontSize="24" FontAttributes="Bold" HorizontalOptions="Center"/>
+        <Label Text="{Binding NowPlayingTitle}" FontSize="18" HorizontalOptions="Center"
+               LineBreakMode="TailTruncation" MaxLines="2" TextColor="#512BD4"/>
+        <Label Text="{Binding NowPlayingTime}" FontSize="14" HorizontalOptions="Center" TextColor="Gray"/>
+        <ProgressBar Progress="{Binding ProgressRatio}" ProgressColor="#512BD4" HeightRequest="4"/>
+        <HorizontalStackLayout Spacing="20" HorizontalOptions="Center">
+            <Button Text="⏮" Command="{Binding SkipBackCommand}" FontSize="24"
+                    WidthRequest="60" HeightRequest="60" CornerRadius="30"
+                    BackgroundColor="#E8E8F0" TextColor="Black" Padding="0"/>
+            <Button Text="{Binding PlayPauseGlyph}" Command="{Binding TogglePlayPauseCommand}" FontSize="24"
+                    WidthRequest="72" HeightRequest="72" CornerRadius="36"
+                    BackgroundColor="#512BD4" TextColor="White" Padding="0"/>
+            <Button Text="⏭" Command="{Binding SkipForwardCommand}" FontSize="24"
+                    WidthRequest="60" HeightRequest="60" CornerRadius="30"
+                    BackgroundColor="#E8E8F0" TextColor="Black" Padding="0"/>
+        </HorizontalStackLayout>
     </VerticalStackLayout>
 
 </ContentPage>

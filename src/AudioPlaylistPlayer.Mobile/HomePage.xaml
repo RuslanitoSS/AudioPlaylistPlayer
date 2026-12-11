@@ -2,10 +2,16 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="AudioPlaylistPlayer.Mobile.HomePage"
+             xmlns:controls="clr-namespace:AudioPlaylistPlayer.Mobile.Controls"
              Title="Музыка">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="24">
+    <!-- ИСПРАВЛЕНИЕ: раньше контент лежал внутри ScrollView, и нижняя панель
+         «Сейчас играет» уехала бы за край экрана. Теперь Grid: контент сверху,
+         панель прижата к низу и всегда видна. -->
+    <Grid RowDefinitions="*,Auto">
+
+        <ScrollView Grid.Row="0">
+            <VerticalStackLayout Padding="20" Spacing="24">
             
             <!-- Верх: Заголовок и поиск -->
             <Grid ColumnDefinitions="*,Auto">
@@ -65,5 +71,10 @@
             </ScrollView>
 
         </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+
+        <!-- Нижняя панель «Сейчас играет» -->
+        <controls:NowPlayingBar Grid.Row="1" BindingContext="{Binding .}" />
+
+    </Grid>
 </ContentPage>

@@ -5,7 +5,8 @@
              x:Class="AudioPlaylistPlayer.Mobile.PlaylistsPage"
              Title="Плейлисты">
 
-    <CollectionView ItemsSource="{Binding Playlists}">
+    <Grid RowDefinitions="*,Auto">
+    <CollectionView Grid.Row="0" ItemsSource="{Binding Playlists}">
         <CollectionView.Header>
             <!-- Карточка "Создать плейлист" -->
             <Frame Padding="15" Margin="20,20,20,10" CornerRadius="12" HasShadow="False" BackgroundColor="#E8E8E8" HeightRequest="80">
@@ -25,4 +26,8 @@
             </DataTemplate>
         </CollectionView.ItemTemplate>
     </CollectionView>
+
+        <!-- Нижняя панель «Сейчас играет» -->
+        <controls:NowPlayingBar Grid.Row="1" BindingContext="{Binding .}" />
+    </Grid>
 </ContentPage>

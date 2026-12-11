@@ -7,11 +7,12 @@ using AudioPlaylistPlayer.Core.Playback;
 
 namespace AudioPlaylistPlayer.Mobile.ViewModels;
 
-public sealed class AppViewModel : INotifyPropertyChanged
+public sealed class AppViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly PlayerController _player;
     private readonly MusicLibrary _library;
     private readonly PlaylistLibrary _playlistLibrary;
+    private IDispatcherTimer? _uiTimer;
 
     public AppViewModel(PlayerController player, MusicLibrary library, PlaylistLibrary playlistLibrary)
     {
@@ -37,6 +38,23 @@ public sealed class AppViewModel : INotifyPropertyChanged
         CreatePlaylistCommand = new Command(async () => await CreatePlaylistAsync());
         AddTracksCommand = new Command(async () => await AddTracksAsync());
         PlayTrackCommand = new Command<Track?>(track => { if (track is not null) _ = PlayTrackAsync(track); });
+
+        // Команды нижней панели «Сейчас играет»
+        TogglePlayPauseCommand = new Command(async () => await TogglePlayPauseAsync());
+        SkipBackCommand = new Command(async () => await GuardedAsync(() => _player.PreviousAsync()));
+        SkipForwardCommand = new Command(async () => await GuardedAsync(() => _player.NextAsync(automatic: false)));
+
+        // Обновление панели: по событию Changed + таймер 500 мс для позиции/прогресса
+        _player.Changed += OnPlayerChanged;
+        Dispatcher.Dispatch(() =>
+        {
+            _uiTimer = Dispatcher.CreateTimer();
+            _uiTimer.Interval = TimeSpan.FromMilliseconds(500);
+            _uiTimer.Tick += (_, _) => RefreshNowPlaying();
+            _uiTimer.Start();
+        });
+
+        RefreshNowPlaying();
     }
 
     public ObservableCollection<Playlist> Playlists { get; }
@@ -49,6 +67,124 @@ public sealed class AppViewModel : INotifyPropertyChanged
     public ICommand NavigateToAllTracksCommand { get; }
     public ICommand NavigateToPlaylistsCommand { get; }
     public ICommand PlayAllCommand { get; }
+
+    public ICommand TogglePlayPauseCommand { get; }
+    public ICommand SkipBackCommand { get; }
+    public ICommand SkipForwardCommand { get; }
+
+    // ===== Панель «Сейчас играет» =====
+    private string _nowPlayingTitle = "";
+    private string _nowPlayingTime = "";
+    private string _playPauseGlyph = "▶";
+    private double _progressRatio;
+    private bool _hasActiveTrack;
+
+    public string NowPlayingTitle
+    {
+        get => _nowPlayingTitle;
+        set { if (_nowPlayingTitle != value) { _nowPlayingTitle = value; OnPropertyChanged(); } }
+    }
+
+    public string NowPlayingTime
+    {
+        get => _nowPlayingTime;
+        set { if (_nowPlayingTime != value) { _nowPlayingTime = value; OnPropertyChanged(); } }
+    }
+
+    public string PlayPauseGlyph
+    {
+        get => _playPauseGlyph;
+        set { if (_playPauseGlyph != value) { _playPauseGlyph = value; OnPropertyChanged(); } }
+    }
+
+    public double ProgressRatio
+    {
+        get => _progressRatio;
+        set { if (Math.Abs(_progressRatio - value) > 0.001) { _progressRatio = value; OnPropertyChanged(); } }
+    }
+
+    public bool HasActiveTrack
+    {
+        get => _hasActiveTrack;
+        set { if (_hasActiveTrack != value) { _hasActiveTrack = value; OnPropertyChanged(); } }
+    }
+
+    private void OnPlayerChanged(object? sender, EventArgs e) => RefreshNowPlaying();
+
+    private void RefreshNowPlaying()
+    {
+        var track = _player.CurrentTrack;
+        HasActiveTrack = track is not null;
+        if (track is null)
+        {
+            NowPlayingTitle = "";
+            NowPlayingTime = "";
+            ProgressRatio = 0;
+            return;
+        }
+
+        NowPlayingTitle = track.Title;
+        PlayPauseGlyph = _player.Status == PlaybackStatus.Playing ? "⏸" : "▶";
+
+        var position = _player.PositionSeconds;
+        var duration = _player.DurationSeconds ?? 0;
+        NowPlayingTime = duration > 0
+            ? $"{FormatTime(position)} / {FormatTime(duration)}"
+            : FormatTime(position);
+        ProgressRatio = duration > 0 ? Math.Clamp(position / duration, 0, 1) : 0;
+    }
+
+    private static string FormatTime(double seconds)
+    {
+        if (seconds < 0 || double.IsNaN(seconds) || double.IsInfinity(seconds))
+            seconds = 0;
+        var ts = TimeSpan.FromSeconds(seconds);
+        return ts.TotalHours >= 1
+            ? $"{(int)ts.TotalHours}:{ts.Minutes:00}:{ts.Seconds:00}"
+            : $"{ts.Minutes}:{ts.Seconds:00}";
+    }
+
+    private async Task TogglePlayPauseAsync()
+    {
+        try
+        {
+            if (_player.Status == PlaybackStatus.Playing)
+            {
+                _player.Pause();
+            }
+            else
+            {
+                await _player.PlayAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _player.Stop();
+            var page = Application.Current?.Windows?.FirstOrDefault()?.Page;
+            if (page is not null)
+                await page.DisplayAlertAsync("Ошибка воспроизведения", ex.Message, "ОК");
+        }
+    }
+
+    private static async Task GuardedAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            var page = Application.Current?.Windows?.FirstOrDefault()?.Page;
+            if (page is not null)
+                await page.DisplayAlertAsync("Ошибка", ex.Message, "ОК");
+        }
+    }
+
+    public void Dispose()
+    {
+        _player.Changed -= OnPlayerChanged;
+        _uiTimer?.Stop();
+    }
 
     private static INavigation CurrentNavigation =>
         Application.Current?.Windows?.FirstOrDefault()?.Page?.Navigation
