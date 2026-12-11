@@ -27,7 +27,9 @@ public partial class App : Application
         {
             try
             {
-                var page = Windows.FirstOrDefault()?.Page;
+                // ИСПРАВЛЕНИЕ СБОРКИ: `Windows` — это свойство экземпляра Application,
+                // а обработчик статический (CS0120). Берём текущее приложение через Current.
+                var page = (Current as Application)?.Windows?.FirstOrDefault()?.Page;
                 if (page is not null)
                     await page.DisplayAlertAsync(
                         "Непредвиденная ошибка",
